@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PIE Horizon: NZ fund history</title>
+<meta name="claude:search" content="A visual map of New Zealand PIE managed funds showing past risk, return, fees and fund size, plus a look-back tool showing how a fund's past 5-year return would have grown money. Includes search and CSV import.">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#132a2c;--mute:#56696a;--line:#cfdcda;--sea:#0b6e75;--band:#0b6e7526;--sun:#a85a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1c1e;--card:#152729;--ink:#e3efed;--mute:#9bb1b0;--line:#2b4244;--sea:#56c4c9;--band:#56c4c933;--sun:#f0ab54;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1c1e;--card:#152729;--ink:#e3efed;--mute:#9bb1b0;--line:#2b4244;--sea:#56c4c9;--band:#56c4c933;--sun:#f0ab54;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:20px 14px}h1{font-size:2rem;margin:0}h2{font-size:1.2rem;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:16px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mute)}input,select,textarea,button{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:7px}
+button{cursor:pointer;width:auto;padding:7px 12px}button.on{background:var(--sea);color:var(--card);border-color:var(--sea)}
+.x{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}tr[data-i]{cursor:pointer}
+p.n{color:var(--mute);font-size:13px}a{color:var(--sea)}svg{width:100%;height:auto;display:block}.big{font-size:1.4rem;color:var(--sea)}
+circle[data-i]{cursor:pointer}circle[data-i]:hover,circle[data-i]:focus{stroke-width:3;fill-opacity:.9}
+</style></head><body><main>
+<h1>PIE Horizon</h1>
+<p>See how New Zealand PIE funds have done in the past: risk, return, fees and size. <span class="n">General information, not financial advice. Past returns do not predict future returns.</span></p>
+<p class="n" id="upd">Data: built-in snapshot, December 2026.</p>
+
+<section><h2>Fund map</h2>
+<button id="m1" class="on">Risk and return</button> <button id="m2">Risk and management fees</button>
+<div id="leg"></div><div id="map"></div>
+<p id="tip" role="status">Hover over or tap a bubble for details. Click it to look back at that fund below.</p>
+<p class="n">Bubble area shows fund size. Dashed circles have no size on file. Funds sit slightly left or right of their risk score so they overlap less. Return is the 5-year average per year after fees and tax at the top rate. Fees are annual fund charges.</p></section>
+
+<section><h2>Look back: what would it have grown to?</h2>
+<div class="g"><label>Manager<select id="mgr"></select></label><label>Fund<select id="fund"></select></label>
+<label>Invested 5 years ago (NZ$)<input id="start" type="number" value="10000" min="0"></label>
+<label>Added each month (NZ$)<input id="month" type="number" value="500" min="0"></label></div>
+<p id="facts" class="n"></p><div id="out"></div>
+<p class="n">This applies the fund’s past 5-year average return evenly to your amounts. Real years varied, so actual results would have bounced around. Not adjusted for inflation.</p></section>
+
+<section><h2>All funds</h2>
+<input id="q" placeholder="Search manager or fund" aria-label="Search funds">
+<div class="x" style="max-height:360px;overflow:auto"><table id="tbl"></table></div>
+<p class="n">A selection, not every PIE fund, and excludes KiwiSaver. Source: <a href="https://managedfunds.nz/leaderboard/">ManagedFunds.nz</a> (Sorted / Disclose data; sizes and some funds from other pages of differing dates).</p>
+<h3>Add more funds</h3>
+<p class="n">CSV lines: manager,fund,type,5yr return,fee,risk 1–7,size in NZ$m (optional). Types: D diversified, G global shares, A Australasian shares, B NZ bonds, I international bonds, P property, C cash. Lasts until you close the page.</p>
+<input type="file" id="file" accept=".csv,.txt" aria-label="CSV file"><textarea id="csv" rows="3" placeholder="Manager,Fund name,C,2.5,0.3,1,50"></textarea>
+<button id="add">Add funds</button> <span id="msg" class="n" role="status"></span></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let F=[{"m":"Smartshares","n":"Australian Financials ETF","t":"A","r":14.26,"fee":0.54,"k":6,"z":0},{"m":"Smartshares","n":"US 500 ETF","t":"G","r":14.14,"fee":0.34,"k":5,"z":963},{"m":"Smartshares","n":"US ESG ETF","t":"G","r":14.05,"fee":0.34,"k":5,"z":39},{"m":"Smartshares","n":"US Large Growth ETF","t":"G","r":13.81,"fee":0.51,"k":6,"z":500},{"m":"Smartshares","n":"US Large Value ETF","t":"G","r":13.03,"fee":0.51,"k":5,"z":55},{"m":"Smartshares","n":"Australian Resources ETF","t":"A","r":12.8,"fee":0.54,"k":6,"z":0},{"m":"Smartshares","n":"Global ESG ETF","t":"G","r":12.12,"fee":0.54,"k":5,"z":314},{"m":"Smartshares","n":"Total World ETF","t":"G","r":11.48,"fee":0.4,"k":4,"z":275},{"m":"Smartshares","n":"Europe ESG ETF","t":"G","r":10.92,"fee":0.55,"k":5,"z":24},{"m":"Smartshares","n":"Europe ETF","t":"G","r":10.78,"fee":0.55,"k":5,"z":152},{"m":"Smartshares","n":"Australian Top 20 ETF","t":"A","r":10.25,"fee":0.6,"k":5,"z":0},{"m":"Smartshares","n":"Australian Dividend ETF","t":"A","r":10.24,"fee":0.54,"k":5,"z":0},{"m":"Smartshares","n":"NZ Bond ETF","t":"B","r":1.43,"fee":0.54,"k":3,"z":0},{"m":"Mercer","n":"Core Global Shares","t":"G","r":13.93,"fee":1.24,"k":5,"z":61},{"m":"Mercer","n":"Global Shares","t":"G","r":10.36,"fee":1.25,"k":5,"z":30},{"m":"Mercer","n":"All Country Global Shares Index","t":"G","r":9.81,"fee":0.43,"k":5,"z":98},{"m":"Mercer","n":"Core Hedged Global Shares","t":"G","r":9.28,"fee":1.46,"k":5,"z":18},{"m":"Mercer","n":"Responsible Global Shares","t":"G","r":9.26,"fee":1.69,"k":5,"z":13},{"m":"Mercer","n":"Responsible Balanced","t":"D","r":3.52,"fee":1.25,"k":4,"z":28},{"m":"Mercer","n":"Income Generator","t":"D","r":2.47,"fee":1.28,"k":4,"z":21},{"m":"Mercer","n":"Macquarie NZ Short Duration","t":"B","r":1.87,"fee":0.68,"k":2,"z":0},{"m":"Mercer","n":"Macquarie NZ Fixed Interest","t":"B","r":0.71,"fee":0.6,"k":3,"z":184},{"m":"Milford","n":"Active Growth","t":"D","r":6.79,"fee":1.05,"k":4,"z":5980},{"m":"Milford","n":"Balanced","t":"D","r":4.74,"fee":1.05,"k":4,"z":2520},{"m":"Milford","n":"Diversified Income","t":"D","r":3.75,"fee":0.65,"k":3,"z":3500},{"m":"Milford","n":"Conservative","t":"D","r":2.5,"fee":0.85,"k":3,"z":939},{"m":"Milford","n":"Trans-Tasman Bond","t":"B","r":1.66,"fee":0.65,"k":3,"z":2140},{"m":"Simplicity","n":"Growth","t":"D","r":6,"fee":0.25,"k":4,"z":1290},{"m":"Simplicity","n":"Balanced","t":"D","r":4.34,"fee":0.25,"k":4,"z":738},{"m":"Simplicity","n":"Conservative","t":"D","r":1.78,"fee":0.25,"k":3,"z":169},{"m":"Simplicity","n":"NZ Bond","t":"B","r":0.53,"fee":0.1,"k":4,"z":674},{"m":"ANZ","n":"OneAnswer International Share","t":"G","r":9.88,"fee":1,"k":5,"z":193},{"m":"ANZ","n":"OneAnswer Growth","t":"D","r":5.26,"fee":0.98,"k":4,"z":439},{"m":"ANZ","n":"OneAnswer Balanced Growth","t":"D","r":4.38,"fee":0.93,"k":4,"z":754},{"m":"ANZ","n":"OneAnswer Balanced","t":"D","r":2.96,"fee":0.9,"k":4,"z":927},{"m":"ANZ","n":"OneAnswer Conservative","t":"D","r":1.62,"fee":0.63,"k":3,"z":104},{"m":"ANZ","n":"OneAnswer NZ Fixed Interest","t":"B","r":0.63,"fee":0.46,"k":3,"z":11},{"m":"Fisher Funds","n":"Growth","t":"D","r":3.05,"fee":1.46,"k":4,"z":319},{"m":"Fisher Funds","n":"Balanced Strategy 45/55","t":"D","r":2.63,"fee":1.35,"k":4,"z":51},{"m":"Fisher Funds","n":"Conservative","t":"D","r":1.67,"fee":1.35,"k":3,"z":116},{"m":"Fisher Funds","n":"NZ Fixed Income Trust","t":"B","r":0.68,"fee":0.97,"k":3,"z":0},{"m":"Harbour","n":"Income","t":"D","r":3.18,"fee":0.66,"k":3,"z":294},{"m":"Harbour","n":"Balanced Growth","t":"D","r":1.24,"fee":1.04,"k":4,"z":58},{"m":"Harbour","n":"NZ Corporate Bond","t":"B","r":1.57,"fee":0.47,"k":3,"z":619},{"m":"Harbour","n":"NZ Core Fixed Interest","t":"B","r":1.13,"fee":0.66,"k":3,"z":289},{"m":"Booster","n":"SR High Growth","t":"D","r":5.43,"fee":3.03,"k":5,"z":26},{"m":"Booster","n":"Shielded Growth","t":"D","r":4.77,"fee":2.97,"k":4,"z":22},{"m":"Booster","n":"SR Balanced","t":"D","r":2.94,"fee":2.76,"k":4,"z":76},{"m":"Generate","n":"Focused Growth Managed","t":"D","r":6.34,"fee":1.35,"k":5,"z":118},{"m":"Foundation Series","n":"Growth","t":"D","r":6.31,"fee":0.38,"k":4,"z":62},{"m":"Foundation Series","n":"Balanced","t":"D","r":4.77,"fee":0.36,"k":4,"z":46},{"m":"Clarity","n":"Global Shares","t":"G","r":13.56,"fee":1.06,"k":5,"z":208},{"m":"Clarity","n":"Diversified Growth","t":"D","r":7.92,"fee":1.16,"k":4,"z":9},{"m":"Clarity","n":"Diversified Income","t":"D","r":2.89,"fee":0.96,"k":3,"z":5},{"m":"Salt","n":"Long Short","t":"A","r":13.56,"fee":3.21,"k":4,"z":0},{"m":"Antipodes","n":"Global Value (PIE)","t":"G","r":13.09,"fee":0.99,"k":4,"z":138},{"m":"Russell","n":"Global Shares","t":"G","r":11.07,"fee":0.93,"k":4,"z":351},{"m":"Russell","n":"NZ Fixed Interest","t":"B","r":0.85,"fee":0.49,"k":3,"z":158},{"m":"Kernel","n":"S&P Global Dividend Aristocrats","t":"G","r":9.93,"fee":0.25,"k":5,"z":117},{"m":"Pathfinder","n":"Global Responsibility","t":"G","r":10.42,"fee":0.93,"k":5,"z":170},{"m":"Pathfinder","n":"Ethical Growth","t":"D","r":4.82,"fee":1.31,"k":4,"z":98},{"m":"Lighthouse","n":"Global Equity","t":"G","r":10.71,"fee":1.03,"k":7,"z":18},{"m":"Summer","n":"Growth","t":"D","r":4.51,"fee":1.02,"k":4,"z":111},{"m":"Summer","n":"Balanced","t":"D","r":3.36,"fee":1.02,"k":4,"z":125},{"m":"Summer","n":"Conservative","t":"D","r":2.17,"fee":0.87,"k":3,"z":10},{"m":"Castle Point","n":"5 Oceans","t":"D","r":3.85,"fee":1.18,"k":3,"z":79},{"m":"Castle Point","n":"Ranger","t":"D","r":-7.56,"fee":1.07,"k":5,"z":15},{"m":"Octagon","n":"Balanced","t":"D","r":3.64,"fee":1.16,"k":4,"z":33},{"m":"QuayStreet","n":"Income","t":"D","r":2.9,"fee":0.77,"k":3,"z":329},{"m":"Mint","n":"Diversified Growth","t":"D","r":2.43,"fee":1.21,"k":5,"z":46},{"m":"Mint","n":"Diversified Income","t":"D","r":1.35,"fee":1.01,"k":3,"z":41},{"m":"Amova","n":"Corporate Bond","t":"B","r":1.63,"fee":0.7,"k":3,"z":0},{"m":"SBS Wealth","n":"NZ Bond Portfolio","t":"B","r":1.15,"fee":0.78,"k":3,"z":0},{"m":"NZ Funds","n":"Growth Plus Strategy","t":"D","r":2.23,"fee":2.11,"k":6,"z":70},{"m":"NZ Funds","n":"Income Generator","t":"D","r":0.9,"fee":1.67,"k":4,"z":16},{"m":"NZ Funds","n":"NZ and Australian Bonds","t":"B","r":0.97,"fee":1.44,"k":4,"z":0},{"m":"Milford","n":"Global Equity","t":"G","r":6.29,"fee":1.35,"k":5,"z":2260},{"m":"NZ Funds","n":"Global Shares","t":"G","r":1.37,"fee":3.12,"k":6,"z":176},{"m":"NZ Funds","n":"NZ and Australian Shares","t":"A","r":-3.45,"fee":2.52,"k":5,"z":0},{"m":"NZ Funds","n":"Global Utilities","t":"G","r":null,"fee":2.53,"k":5,"z":62},{"m":"NZ Funds","n":"Global Bonds","t":"I","r":0.17,"fee":1.44,"k":4,"z":0},{"m":"NZ Funds","n":"Global Property","t":"P","r":null,"fee":2.52,"k":5,"z":51},{"m":"Pathfinder","n":"Global Property","t":"P","r":0.8,"fee":1,"k":5,"z":17},{"m":"Mercer","n":"Global Listed Real Estate","t":"P","r":0.87,"fee":1.33,"k":6,"z":66},{"m":"Mercer","n":"Responsible Hedged Global Fixed Interest","t":"I","r":0.5,"fee":0.43,"k":4,"z":0},{"m":"ANZ","n":"OneAnswer International Fixed Interest","t":"I","r":0.6,"fee":0.49,"k":4,"z":0},{"m":"Hunter","n":"Global Fixed Interest","t":"I","r":0.1,"fee":0.53,"k":4,"z":2950},{"m":"Russell","n":"Global Fixed Interest","t":"I","r":0.3,"fee":0.58,"k":4,"z":0},{"m":"Brandywine","n":"Global Opportunistic Fixed Income","t":"I","r":0.2,"fee":0.77,"k":4,"z":0},{"m":"Clarity","n":"Fixed Income","t":"I","r":1.8,"fee":0.7,"k":3,"z":0},{"m":"Summer","n":"Global Fixed Interest","t":"I","r":0.2,"fee":0.87,"k":3,"z":0},{"m":"Kernel","n":"Cash Plus","t":"C","r":null,"fee":0.25,"k":1,"z":13},{"m":"Simplicity","n":"NZ Cash","t":"C","r":null,"fee":0.12,"k":2,"z":92},{"m":"Summer","n":"NZ Cash","t":"C","r":2.41,"fee":0.62,"k":1,"z":3}];
+const T={D:'Diversified',G:'Global shares',A:'Australasian shares',B:'NZ bonds',I:'International bonds',P:'Property',C:'Cash'},
+COL={D:'#2a8fbd',G:'#d9730d',A:'#3f9b4f',B:'#8a63c9',I:'#d0498c',P:'#a07850',C:'#7d8b8c'},
+esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),money=v=>'$'+Math.round(v).toLocaleString('en-NZ');
+let ym='r',off=new Set(),D=null,timer=0,sel=0;
+function map(){
+ const pts=F.map((f,i)=>({f,i,y:f[ym]})).filter(p=>p.y!=null&&!off.has(p.f.t)).sort((a,b)=>(b.f.z||0)-(a.f.z||0));
+ const ys=F.map(f=>f[ym]).filter(v=>v!=null),a=Math.floor(Math.min(0,...ys)),b=Math.ceil(Math.max(...ys))+1,
+ Y=v=>420-(v-a)/(b-a)*400,X=k=>k*88+20,st=ym==='r'?4:.5;let s='';
+ for(let v=Math.ceil(a/st)*st;v<=b;v+=st)s+='<line x1="40" x2="690" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="0" y="'+(Y(v)+4)+'">'+v+'%</text>';
+ for(let k=1;k<8;k++)s+='<text x="'+(X(k)-10)+'" y="442">'+k+'/7</text>';
+ s+=pts.map(({f,i,y})=>'<circle data-i="'+i+'" tabindex="0" cx="'+(X(f.k)+((i*37)%61)-30)+'" cy="'+Y(y)+'" r="'+(f.z?Math.max(3.5,Math.sqrt(f.z)*.32):4)+'" fill="'+(f.z?COL[f.t]:'transparent')+'" fill-opacity=".6" stroke="'+COL[f.t]+'"'+(f.z?'':' stroke-dasharray="2"')+'><title>'+esc(f.m+' '+f.n)+'</title></circle>').join('');
+ $('map').innerHTML='<svg viewBox="0 0 700 460" fill="var(--mute)" font-size="12"><text x="40" y="14">'+(ym==='r'?'5-year return a year':'Annual fee')+' ('+pts.length+' funds)</text>'+s+'<text x="320" y="458">Risk indicator (1 lower, 7 higher)</text></svg>';
+ $('leg').innerHTML=Object.keys(COL).map(t=>'<button data-t="'+t+'" style="border:0;opacity:'+(off.has(t)?.35:1)+'"><span style="color:'+COL[t]+'">●</span> '+T[t]+'</button>').join('');
+ $('m1').className=ym==='r'?'on':'';$('m2').className=ym==='fee'?'on':'';
+}
+function info(i){const f=F[i];return f.m+' '+f.n+': '+T[f.t]+', risk '+f.k+'/7, 5-year return '+(f.r==null?'not on file':f.r+'% a year')+', fee '+f.fee+'%, size '+(f.z?'NZ$'+f.z.toLocaleString()+'m':'not on file')+'.'}
+function choose(i){sel=i;$('mgr').value=F[i].m;funds();$('fund').value=i;lb()}
+$('map').addEventListener('mouseover',e=>{const c=e.target.closest('circle[data-i]');if(c)$('tip').textContent=info(+c.dataset.i)});
+$('map').addEventListener('focusin',e=>{const c=e.target.closest('circle[data-i]');if(c)$('tip').textContent=info(+c.dataset.i)});
+$('map').addEventListener('click',e=>{const c=e.target.closest('circle[data-i]');if(c){$('tip').textContent=info(+c.dataset.i);choose(+c.dataset.i)}});
+$('map').addEventListener('keydown',e=>{const c=e.target.closest('circle[data-i]');if(c&&e.key==='Enter')choose(+c.dataset.i)});
+$('m1').onclick=()=>{ym='r';map()};$('m2').onclick=()=>{ym='fee';map()};
+$('leg').onclick=e=>{const b=e.target.closest('button[data-t]');if(b){off.has(b.dataset.t)?off.delete(b.dataset.t):off.add(b.dataset.t);map()}};
+
+function lb(){
+ clearInterval(timer);const f=F[sel],o=$('out');if(!f)return;
+ $('facts').textContent=T[f.t]+', risk '+f.k+'/7, fee '+f.fee+'% a year, 5-year return '+(f.r==null?'not on file':f.r+'% a year')+'.';
+ if(f.r==null){o.innerHTML='<p>This fund has no 5-year return on file, so it can’t be looked back on.</p>';D=null;return}
+ const s=Math.max(0,+$('start').value||0),c=Math.max(0,+$('month').value||0),g=Math.pow(1+f.r/100,1/12);
+ const a=[s],p=[s],fe=[0];let v=s,fc=0;
+ for(let m=1;m<=60;m++){fc+=v*f.fee/1200;v=v*g+c;if(m%12===0){a.push(v);p.push(s+c*m);fe.push(fc)}}
+ D={a,p,fe,max:Math.max(...a,...p,1)};
+ const X=i=>70+i*120,Y=v=>250-v/D.max*230;let gr='';
+ for(let j=0;j<5;j++){const v=D.max*j/4;gr+='<line x1="70" x2="670" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="0" y="'+(Y(v)+4)+'">$'+Math.round(v/1000)+'k</text>'}
+ for(let i=0;i<=5;i++)gr+='<text x="'+(X(i)-14)+'" y="270">'+(i?i+' yr':'Start')+'</text>';
+ const pl=arr=>arr.map((v,i)=>X(i)+','+Y(v)).join(' ');
+ o.innerHTML='<svg id="gr" viewBox="0 0 690 280" fill="var(--mute)" font-size="12" style="touch-action:pan-y">'+gr+'<polyline fill="none" stroke="var(--sun)" stroke-dasharray="5 4" stroke-width="2" points="'+pl(p)+'"/><polyline fill="none" stroke="var(--sea)" stroke-width="3" points="'+pl(a)+'"/>'+a.map((v,i)=>'<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="4" fill="var(--sea)"/>').join('')+'<line id="cur" y1="20" y2="250" stroke="var(--ink)"/><circle id="dot" r="7" fill="var(--sun)"/></svg><button id="play">Play</button> <input id="yr" type="range" min="0" max="5" value="5" aria-label="Year shown" style="width:60%"><p id="at"></p><p class="n">Solid: value. Dashed: money you put in. Hover, drag or press Play.</p>';
+ const svg=$('gr');svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect();at(Math.max(0,Math.min(5,Math.round(((e.clientX-r.left)/r.width*690-70)/120))))});
+ $('yr').oninput=()=>at(+$('yr').value);
+ $('play').onclick=()=>{clearInterval(timer);let i=0;at(0);timer=setInterval(()=>{at(++i);if(i>=5)clearInterval(timer)},700)};
+ at(5);
+}
+function at(i){
+ if(!D)return;const X=70+i*120,y=250-D.a[i]/D.max*230,gain=D.a[i]-D.p[i];
+ $('yr').value=i;$('cur').setAttribute('x1',X);$('cur').setAttribute('x2',X);$('dot').setAttribute('cx',X);$('dot').setAttribute('cy',y);
+ $('at').innerHTML='<span class="big">'+money(D.a[i])+'</span> after '+(i?i+(i>1?' years':' year'):'0 years')+'. You put in '+money(D.p[i])+', growth '+(gain<0?'−':'+')+money(Math.abs(gain))+'. Fees already taken out of that: about '+money(D.fe[i])+'.';
+}
+function funds(){const m=$('mgr').value;$('fund').innerHTML=F.map((f,i)=>f.m===m?'<option value="'+i+'">'+esc(f.n)+'</option>':'').join('');sel=+$('fund').value}
+function mgrs(){const cur=$('mgr').value;$('mgr').innerHTML=[...new Set(F.map(f=>f.m))].sort().map(m=>'<option>'+esc(m)+'</option>').join('');if(cur)$('mgr').value=cur;funds()}
+function table(){const q=$('q').value.toLowerCase();$('tbl').innerHTML='<tr><th>Manager</th><th>Fund</th><th>Type</th><th>5 yr</th><th>Fee</th><th>Risk</th><th>Size</th></tr>'+F.map((f,i)=>({f,i})).filter(({f})=>(f.m+' '+f.n).toLowerCase().includes(q)).map(({f,i})=>'<tr data-i="'+i+'"><td>'+esc(f.m)+'</td><td>'+esc(f.n)+'</td><td>'+T[f.t]+'</td><td>'+(f.r==null?'—':f.r+'%')+'</td><td>'+f.fee+'%</td><td>'+f.k+'</td><td>'+(f.z?'$'+f.z.toLocaleString()+'m':'—')+'</td></tr>').join('')}
+$('tbl').onclick=e=>{const r=e.target.closest('tr[data-i]');if(r){choose(+r.dataset.i);$('out').scrollIntoView({behavior:'smooth'})}};
+$('q').oninput=table;$('mgr').onchange=()=>{funds();lb()};$('fund').onchange=()=>{sel=+$('fund').value;lb()};$('start').oninput=lb;$('month').oninput=lb;
+$('add').onclick=()=>{let ok=0,bad=0;$('csv').value.split('\n').filter(l=>l.trim()).forEach(l=>{const[m,n,t,r,fee,k,z]=l.split(',').map(x=>x.trim());
+ if(m&&n&&T[t]&&r!==''&&!isNaN(r)&&!isNaN(fee)&&k>=1&&k<=7){F.push({m,n,t,r:+r,fee:+fee,k:Math.round(k),z:+z||0});ok++}else bad++});
+ $('msg').textContent='Added '+ok+'. Skipped '+bad+'.';mgrs();table();map();lb()};
+$('file').onchange=async e=>{if(e.target.files[0])$('csv').value=await e.target.files[0].text()};
+function init(){mgrs();const i=F.findIndex(f=>f.m==='Milford'&&f.n==='Active Growth');if(i>=0)sel=i;$('mgr').value=F[sel].m;funds();$('fund').value=sel;table();map();lb()}
+init();
+fetch('funds.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(!Array.isArray(d.funds)||d.funds.length<20)return;F=d.funds;$('upd').textContent='Data last updated: '+d.updated;init()}).catch(()=>{});
+</script></body></html>
